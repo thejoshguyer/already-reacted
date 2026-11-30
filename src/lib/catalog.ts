@@ -1,41 +1,12 @@
-import { and, asc, count, countDistinct, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { db, reactions, type Reaction } from "@/db";
+import { ARTIST_SORTS, PAGE_SIZE, REACTION_SORTS, type CatalogParams } from "./catalog-params";
 import { normalize } from "./normalize";
 import { visible } from "./visible";
 
-export const SORTS = ["artist", "newest", "oldest"] as const;
-export const KINDS = ["all", "song", "album"] as const;
-export const PAGE_SIZE = 50;
-const MAX_PAGE = 10_000;
+export { parseCatalogParams, type CatalogParams } from "./catalog-params";
 
-export type CatalogParams = {
-  sort: (typeof SORTS)[number];
-  kind: (typeof KINDS)[number];
-  q: string;
-  page: number;
-};
-
-type SearchParams = Record<string, string | string[] | undefined>;
-
-function first(value: string | string[] | undefined) {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
-}
-
-function oneOf<T extends string>(options: readonly T[], value: string, fallback: T): T {
-  return (options as readonly string[]).includes(value) ? (value as T) : fallback;
-}
-
-export function parseCatalogParams(sp: SearchParams): CatalogParams {
-  const page = Math.floor(Number(first(sp.page)));
-  return {
-    sort: oneOf(SORTS, first(sp.sort), "newest"),
-    kind: oneOf(KINDS, first(sp.kind), "all"),
-    q: first(sp.q).trim(),
-    page: page > 0 && page <= MAX_PAGE ? page : 1,
-  };
-}
-
-const ORDER: Record<CatalogParams["sort"], SQL[]> = {
+const ORDER: Record<(typeof REACTION_SORTS)[number], SQL[]> = {
   artist: [asc(sql`${reactions.artistSort} = ''`), asc(reactions.artistSort), desc(reactions.publishedAt)],
   newest: [desc(reactions.publishedAt)],
   oldest: [asc(reactions.publishedAt)],
@@ -47,14 +18,16 @@ export async function getCatalog(p: CatalogParams) {
     visible,
     p.kind === "all" ? undefined : eq(reactions.kind, p.kind),
     query ? sql`${reactions.searchText} like ${`%${query}%`}` : undefined,
+    p.artist ? eq(reactions.artistSort, p.artist) : undefined,
   );
+  const order = ORDER[p.sort as (typeof REACTION_SORTS)[number]] ?? ORDER.newest;
 
   const [rows, [{ total }]] = await Promise.all([
     db
       .select()
       .from(reactions)
       .where(where)
-      .orderBy(...ORDER[p.sort], asc(reactions.videoId))
+      .orderBy(...order, asc(reactions.videoId))
       .limit(PAGE_SIZE)
       .offset((p.page - 1) * PAGE_SIZE),
     db.select({ total: count() }).from(reactions).where(where),
@@ -76,4 +49,42 @@ export async function getStats() {
     getLatest(1),
   ]);
   return { ...totals, latest: latest ?? null };
+}
+
+export type ArtistSummary = { key: string; name: string; reactions: number; latest: Date };
+
+export async function getArtists(p: CatalogParams) {
+  const query = normalize(p.q);
+  const where = and(
+    visible,
+    ne(reactions.artistSort, ""),
+    query ? sql`${reactions.artistSort} like ${`%${query}%`}` : undefined,
+  );
+
+  const total = count();
+  const latest = sql<Date>`max(${reactions.publishedAt})`.mapWith(reactions.publishedAt);
+  const name = sql<string>`mode() within group (order by ${reactions.artist})`;
+  const order: Record<(typeof ARTIST_SORTS)[number], SQL[]> = {
+    artist: [asc(reactions.artistSort)],
+    most: [desc(total), asc(reactions.artistSort)],
+    newest: [desc(latest), asc(reactions.artistSort)],
+  };
+
+  const [rows, [{ artists }]] = await Promise.all([
+    db
+      .select({ key: reactions.artistSort, name, reactions: total, latest })
+      .from(reactions)
+      .where(where)
+      .groupBy(reactions.artistSort)
+      .orderBy(...(order[p.sort as (typeof ARTIST_SORTS)[number]] ?? order.artist))
+      .limit(PAGE_SIZE)
+      .offset((p.page - 1) * PAGE_SIZE),
+    db.select({ artists: countDistinct(reactions.artistSort) }).from(reactions).where(where),
+  ]);
+
+  return {
+    rows: rows satisfies ArtistSummary[],
+    total: artists,
+    pageCount: Math.max(1, Math.ceil(artists / PAGE_SIZE)),
+  };
 }

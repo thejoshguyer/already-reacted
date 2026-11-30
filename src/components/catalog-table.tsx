@@ -1,7 +1,7 @@
 import { ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { Reaction } from "@/db";
-import type { CatalogParams } from "@/lib/catalog";
+import type { CatalogParams } from "@/lib/catalog-params";
 import { catalogHref } from "@/lib/catalog-url";
 import { formatDate, videoUrl } from "@/lib/format";
 
@@ -22,7 +22,7 @@ function KindBadge({ kind }: { kind: Reaction["kind"] }) {
   );
 }
 
-function SortHeader({
+export function SortHeader({
   label,
   params,
   active,

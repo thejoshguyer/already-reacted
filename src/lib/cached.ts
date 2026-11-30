@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { getCatalog, getLatest, getStats, type CatalogParams } from "./catalog";
+import { getArtists, getCatalog, getLatest, getStats, type CatalogParams } from "./catalog";
 import { searchReactions } from "./search";
 
 export const REACTIONS_TAG = "reactions";
@@ -16,6 +16,13 @@ export async function cachedCatalog(params: CatalogParams) {
   cacheLife("hours");
   cacheTag(REACTIONS_TAG);
   return getCatalog(params);
+}
+
+export async function cachedArtists(params: CatalogParams) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(REACTIONS_TAG);
+  return getArtists(params);
 }
 
 export async function cachedStats() {

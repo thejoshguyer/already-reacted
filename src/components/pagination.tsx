@@ -1,7 +1,7 @@
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { CatalogParams } from "@/lib/catalog";
+import type { CatalogParams } from "@/lib/catalog-params";
 import { catalogHref } from "@/lib/catalog-url";
 
 const itemClass = "flex h-11 items-center gap-1.5 rounded-lg border border-border px-4 text-sm font-medium";

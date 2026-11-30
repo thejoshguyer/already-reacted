@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogHref } from "./catalog-url";
 
-const base = { sort: "artist", kind: "album", q: "tool", page: 3 } as const;
+const base = { view: "reactions", sort: "artist", kind: "album", q: "tool", artist: "", page: 3 } as const;
 
 describe("catalogHref", () => {
   it("drops defaults", () => {
@@ -10,6 +10,17 @@ describe("catalogHref", () => {
 
   it("resets the page when filters change", () => {
     expect(catalogHref(base, { kind: "song" })).toBe("/catalog?q=tool&kind=song&sort=artist");
+  });
+
+  it("omits the directory's default sort", () => {
+    expect(catalogHref(base, { view: "artists", sort: "artist", kind: "all", q: "" })).toBe("/catalog?view=artists");
+    expect(catalogHref(base, { view: "artists", sort: "most", kind: "all", q: "" })).toBe(
+      "/catalog?view=artists&sort=most",
+    );
+  });
+
+  it("links to one artist's reactions", () => {
+    expect(catalogHref(base, { sort: "newest", kind: "all", q: "", artist: "2pac" })).toBe("/catalog?artist=2pac");
   });
 
   it("keeps an explicit page", () => {
