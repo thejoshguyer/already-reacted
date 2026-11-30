@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogHref } from "./catalog-url";
 
-const base = { view: "reactions", sort: "artist", kind: "album", q: "tool", artist: "", page: 3 } as const;
+const base = { view: "reactions", sort: "artist", kind: "album", q: "tool", artist: "", letter: "", page: 3 } as const;
 
 describe("catalogHref", () => {
   it("drops defaults", () => {
@@ -21,6 +21,13 @@ describe("catalogHref", () => {
 
   it("links to one artist's reactions", () => {
     expect(catalogHref(base, { sort: "newest", kind: "all", q: "", artist: "2pac" })).toBe("/catalog?artist=2pac");
+  });
+
+  it("links to a letter only in the A–Z artist directory", () => {
+    const directory = { ...base, view: "artists", kind: "all", q: "" } as const;
+    expect(catalogHref(directory, { letter: "b" })).toBe("/catalog?view=artists&letter=b");
+    expect(catalogHref(directory, { letter: "#" })).toBe("/catalog?view=artists&letter=%23");
+    expect(catalogHref({ ...directory, letter: "b" }, { sort: "most" })).toBe("/catalog?view=artists&sort=most");
   });
 
   it("keeps an explicit page", () => {

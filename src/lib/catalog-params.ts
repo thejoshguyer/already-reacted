@@ -15,6 +15,7 @@ export type CatalogParams = {
   kind: (typeof KINDS)[number];
   q: string;
   artist: string;
+  letter: string;
   page: number;
 };
 
@@ -26,6 +27,10 @@ function first(value: string | string[] | undefined) {
 
 function oneOf<T extends string>(options: readonly T[], value: string, fallback: T): T {
   return (options as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+export function usesLetters(p: Pick<CatalogParams, "view" | "sort" | "q">) {
+  return p.view === "artists" && p.sort === "artist" && !p.q;
 }
 
 export function defaultSort(view: CatalogParams["view"]): Sort {
@@ -42,6 +47,7 @@ export function parseCatalogParams(sp: SearchParams): CatalogParams {
     kind: oneOf(KINDS, first(sp.kind), "all"),
     q: first(sp.q).trim(),
     artist: normalize(first(sp.artist)),
+    letter: /^[a-z#]$/.test(first(sp.letter).toLowerCase()) ? first(sp.letter).toLowerCase() : "",
     page: page > 0 && page <= MAX_PAGE ? page : 1,
   };
 }

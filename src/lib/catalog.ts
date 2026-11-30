@@ -1,6 +1,6 @@
 import { and, asc, count, countDistinct, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { db, reactions, type Reaction } from "@/db";
-import { ARTIST_SORTS, PAGE_SIZE, REACTION_SORTS, type CatalogParams } from "./catalog-params";
+import { ARTIST_SORTS, PAGE_SIZE, REACTION_SORTS, usesLetters, type CatalogParams } from "./catalog-params";
 import { normalize } from "./normalize";
 import { visible } from "./visible";
 
@@ -53,13 +53,17 @@ export async function getStats() {
 
 export type ArtistSummary = { key: string; name: string; reactions: number; latest: Date };
 
+const firstLetter = sql<string>`case when ${reactions.artistSort} ~ '^[a-z]' then left(${reactions.artistSort}, 1) else '#' end`;
+
 export async function getArtists(p: CatalogParams) {
   const query = normalize(p.q);
-  const where = and(
+  const letter = usesLetters(p) ? p.letter || "a" : "";
+  const base = and(
     visible,
     ne(reactions.artistSort, ""),
     query ? sql`${reactions.artistSort} like ${`%${query}%`}` : undefined,
   );
+  const where = letter ? and(base, eq(firstLetter, letter)) : base;
 
   const total = count();
   const latest = sql<Date>`max(${reactions.publishedAt})`.mapWith(reactions.publishedAt);
@@ -70,21 +74,24 @@ export async function getArtists(p: CatalogParams) {
     newest: [desc(latest), asc(reactions.artistSort)],
   };
 
-  const [rows, [{ artists }]] = await Promise.all([
-    db
-      .select({ key: reactions.artistSort, name, reactions: total, latest })
-      .from(reactions)
-      .where(where)
-      .groupBy(reactions.artistSort)
-      .orderBy(...(order[p.sort as (typeof ARTIST_SORTS)[number]] ?? order.artist))
-      .limit(PAGE_SIZE)
-      .offset((p.page - 1) * PAGE_SIZE),
-    db.select({ artists: countDistinct(reactions.artistSort) }).from(reactions).where(where),
+  const rowsQuery = db
+    .select({ key: reactions.artistSort, name, reactions: total, latest })
+    .from(reactions)
+    .where(where)
+    .groupBy(reactions.artistSort)
+    .orderBy(...(order[p.sort as (typeof ARTIST_SORTS)[number]] ?? order.artist));
+
+  const [rows, [{ artists }], letters] = await Promise.all([
+    letter ? rowsQuery : rowsQuery.limit(PAGE_SIZE).offset((p.page - 1) * PAGE_SIZE),
+    db.select({ artists: countDistinct(reactions.artistSort) }).from(reactions).where(base),
+    db.selectDistinct({ letter: firstLetter }).from(reactions).where(base).orderBy(firstLetter),
   ]);
 
   return {
     rows: rows satisfies ArtistSummary[],
     total: artists,
-    pageCount: Math.max(1, Math.ceil(artists / PAGE_SIZE)),
+    pageCount: letter ? 1 : Math.max(1, Math.ceil(artists / PAGE_SIZE)),
+    letter,
+    letters: letters.map((l) => l.letter),
   };
 }

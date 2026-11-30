@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArtistTable } from "@/components/artist-table";
 import { CatalogControls } from "@/components/catalog-controls";
 import { CatalogTable } from "@/components/catalog-table";
+import { LetterNav, LetterPager, letterLabel } from "@/components/letter-nav";
 import { Pagination } from "@/components/pagination";
 import { cachedArtists, cachedCatalog } from "@/lib/cached";
 import { parseCatalogParams, type CatalogParams } from "@/lib/catalog-params";
@@ -31,7 +32,7 @@ function EmptyState({ message, clearHref }: { message: string; clearHref: string
 }
 
 async function ArtistDirectory({ params }: { params: CatalogParams }) {
-  const { rows, total, pageCount } = await cachedArtists(params);
+  const { rows, total, pageCount, letter, letters } = await cachedArtists(params);
 
   return (
     <>
@@ -39,12 +40,25 @@ async function ArtistDirectory({ params }: { params: CatalogParams }) {
         {plural(total, "artist", "artists")}
         {params.q ? " match" : ""}
       </p>
+      {letter && <LetterNav params={params} current={letter} available={letters} />}
+      {letter && (
+        <h2 className="font-heading text-2xl font-bold">
+          {letter === "#" ? "Numbers and symbols" : letterLabel(letter)}
+          <span className="ml-3 text-base font-medium text-muted-fg tabular-nums">
+            {plural(rows.length, "artist", "artists")}
+          </span>
+        </h2>
+      )}
       {rows.length > 0 ? (
         <ArtistTable rows={rows} params={params} />
       ) : (
         <EmptyState message="No artists match this filter." clearHref="/catalog?view=artists" />
       )}
-      <Pagination params={params} pageCount={pageCount} />
+      {letter ? (
+        <LetterPager params={params} current={letter} available={letters} />
+      ) : (
+        <Pagination params={params} pageCount={pageCount} />
+      )}
     </>
   );
 }

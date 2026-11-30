@@ -15,6 +15,7 @@ describe("parseCatalogParams", () => {
       kind: "all",
       q: "",
       artist: "",
+      letter: "",
       page: 1,
     });
   });
@@ -24,6 +25,13 @@ describe("parseCatalogParams", () => {
     expect(parseCatalogParams({ view: "artists", sort: "most" }).sort).toBe("most");
     expect(parseCatalogParams({ view: "artists", sort: "oldest" }).sort).toBe("artist");
     expect(parseCatalogParams({ sort: "most" }).sort).toBe("newest");
+  });
+
+  it("reads a letter for the artist directory", () => {
+    expect(parseCatalogParams({ view: "artists", letter: "B" }).letter).toBe("b");
+    expect(parseCatalogParams({ view: "artists", letter: "#" }).letter).toBe("#");
+    expect(parseCatalogParams({ view: "artists", letter: "bb" }).letter).toBe("");
+    expect(parseCatalogParams({ view: "artists", letter: "é" }).letter).toBe("");
   });
 
   it("reads an artist filter", () => {
@@ -117,9 +125,10 @@ describe.runIf(hasTestDatabase)("catalog queries", () => {
   it("groups reactions by main artist in the directory", async () => {
     const page = await getArtists(params({ view: "artists", sort: "artist" }));
     expect(page.total).toBe(4);
-    expect(page.rows.map((r) => r.key)).toEqual(["alpha", "mid", "tool", "zeta"]);
+    expect(page.rows.map((r) => r.key)).toEqual(["alpha"]);
     expect(page.rows[0]).toMatchObject({ name: "alpha", reactions: 41 });
-    expect(page.rows[1]).toMatchObject({ name: "Mid", reactions: 41 });
+    const m = await getArtists(params({ view: "artists", sort: "artist", letter: "m" }));
+    expect(m.rows[0]).toMatchObject({ name: "Mid", reactions: 41 });
     expect(page.rows[0].latest).toEqual(new Date(Date.UTC(2025, 0, 1) + 150 * 86_400_000));
   });
 
@@ -137,5 +146,45 @@ describe.runIf(hasTestDatabase)("catalog queries", () => {
 
   it("lists the latest visible reactions", async () => {
     expect((await getLatest(2)).map((r) => r.videoId)).toEqual(["album", "shout"]);
+  });
+});
+
+describe.runIf(hasTestDatabase)("artist directory by letter", () => {
+  beforeAll(async () => {
+    await resetDatabase();
+    const titles = ["Abba - Waterloo", "Adele - Hello", "Blur - Song 2", "10 Years - Wasteland", "(AEIOU) - Odd"];
+    await syncReactions(
+      titles.map((t, i) => ({
+        videoId: `l${i}`,
+        title: `${t} | REACTION`,
+        publishedAt: new Date(Date.UTC(2025, 0, i + 1)).toISOString(),
+        thumbnailUrl: "",
+      })),
+    );
+  });
+
+  it("shows one letter at a time when sorted A–Z, starting at A", async () => {
+    const page = await getArtists(params({ view: "artists", sort: "artist" }));
+    expect(page.letter).toBe("a");
+    expect(page.rows.map((r) => r.key)).toEqual(["abba", "adele", "aeiou"]);
+    expect(page.pageCount).toBe(1);
+  });
+
+  it("groups names that start with a number or symbol under #", async () => {
+    const page = await getArtists(params({ view: "artists", sort: "artist", letter: "#" }));
+    expect(page.rows.map((r) => r.key)).toEqual(["10 years"]);
+  });
+
+  it("lists which letters have artists", async () => {
+    const page = await getArtists(params({ view: "artists", sort: "artist", letter: "b" }));
+    expect(page.letters).toEqual(["#", "a", "b"]);
+    expect(page.total).toBe(5);
+  });
+
+  it("ignores the letter when filtering by name or sorting another way", async () => {
+    expect((await getArtists(params({ view: "artists", sort: "artist", letter: "b", q: "e" }))).rows).toHaveLength(3);
+    const most = await getArtists(params({ view: "artists", sort: "most", letter: "b" }));
+    expect(most.letter).toBe("");
+    expect(most.rows).toHaveLength(5);
   });
 });
