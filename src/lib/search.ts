@@ -9,12 +9,13 @@ export type SearchHit = Pick<Reaction, "videoId" | "artist" | "title" | "kind" |
 
 export type Verdict =
   | { status: "empty" }
-  | { status: "yes"; matches: SearchHit[]; close: SearchHit[] }
+  | { status: "yes"; matches: SearchHit[]; hasMore: boolean }
   | { status: "close"; close: SearchHit[] }
   | { status: "no"; sameArtist: SearchHit[] };
 
 const CLOSE_THRESHOLD = 0.45;
-const CANDIDATE_LIMIT = 20;
+const CANDIDATE_LIMIT = 24;
+const MIN_JOINED_LENGTH = 4;
 const SAME_ARTIST_LIMIT = 8;
 
 const hitColumns = {
@@ -52,14 +53,30 @@ function closeness(query: string, hit: SearchHit) {
   return hit.score;
 }
 
+function matchesJoinedWords(joined: string, words: string[]) {
+  for (let start = 0; start < words.length; start++) {
+    let run = "";
+    for (let end = start; end < words.length && run.length < joined.length; end++) {
+      run += words[end];
+      if (run === joined) return true;
+    }
+  }
+  return false;
+}
+
 export function classify(query: string, hits: (SearchHit & { searchText: string })[]) {
   const tokens = query.split(" ");
+  const joined = tokens.join("");
   const matches: SearchHit[] = [];
   const close: SearchHit[] = [];
 
   for (const { searchText, ...hit } of hits) {
-    const words = new Set(searchText.split(" "));
-    if (tokens.every((t) => words.has(t))) matches.push(hit);
+    const words = searchText.split(" ");
+    const wordSet = new Set(words);
+    const isMatch =
+      tokens.every((t) => wordSet.has(t)) ||
+      (joined.length >= MIN_JOINED_LENGTH && matchesJoinedWords(joined, words));
+    if (isMatch) matches.push(hit);
     else if (closeness(query, hit) >= CLOSE_THRESHOLD) close.push(hit);
   }
 
@@ -72,12 +89,19 @@ function containsAllWords(tokens: string[]) {
 
 async function findCandidates(query: string) {
   const score = sql<number>`greatest(similarity(${reactions.searchText}, ${query}), word_similarity(${query}, ${reactions.searchText}))`;
+  const joined = query.replaceAll(" ", "");
+  const likelyMatch = or(
+    containsAllWords(query.split(" ")),
+    joined.length >= MIN_JOINED_LENGTH
+      ? sql`replace(${reactions.searchText}, ' ', '') like ${`%${joined}%`}`
+      : undefined,
+  );
 
   return db
     .select({ ...hitColumns, searchText: reactions.searchText, score })
     .from(reactions)
-    .where(and(visible, or(sql`${score} > 0.3`, containsAllWords(query.split(" ")))))
-    .orderBy(desc(score), desc(reactions.publishedAt))
+    .where(and(visible, or(sql`${score} > 0.3`, likelyMatch)))
+    .orderBy(desc(sql`coalesce(${likelyMatch}, false)`), desc(score), desc(reactions.publishedAt))
     .limit(CANDIDATE_LIMIT);
 }
 
@@ -101,7 +125,7 @@ export async function searchReactions(input: string): Promise<Verdict> {
   if (!query) return { status: "empty" };
 
   const { matches, close } = classify(query, await findCandidates(query));
-  if (matches.length > 0) return { status: "yes", matches, close };
+  if (matches.length > 0) return { status: "yes", matches, hasMore: matches.length === CANDIDATE_LIMIT };
   if (close.length > 0) return { status: "close", close };
 
   return { status: "no", sameArtist: await findSameArtist(query) };

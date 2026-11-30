@@ -37,6 +37,16 @@ describe("classify", () => {
     expect(classify("elliott smith miss misry", [row]).close.map((c) => c.videoId)).toEqual(["a"]);
   });
 
+  it("matches queries that differ only in spacing", () => {
+    const rows = [hit("a", "2pac picture me rollin", 0.2), hit("b", "abandoned pools ruin your life", 0.2)];
+    expect(classify("2 pac", rows).matches.map((m) => m.videoId)).toEqual(["a"]);
+    expect(classify("abandonedpools", rows).matches.map((m) => m.videoId)).toEqual(["b"]);
+  });
+
+  it("does not treat very short joined queries as matches", () => {
+    expect(classify("a b", [hit("a", "ab testing", 0.2)]).matches).toEqual([]);
+  });
+
   it("drops weak hits", () => {
     expect(classify("between the bars", [hit("a", "elliott smith miss misery", 0.2)])).toEqual({
       matches: [],
@@ -69,6 +79,9 @@ describe.runIf(hasTestDatabase)("searchReactions against the database", () => {
       upload("hidden", "Hidden Artist - Secret Song | REACTION"),
       upload("removed", "Gone Artist - Gone Song | REACTION"),
       upload("odd", "Secret Song livestream"),
+      upload("pac", "2Pac - Picture Me Rollin' | REACTION"),
+      upload("pacific", "Pacific Skyline - Sharks With Lasers | REACTION"),
+      upload("tlc", "TLC - Ain't 2 Proud 2 Beg | REACTION"),
       upload("unsplit", "Thanos vs J Robert Oppenheimer. Epic Rap Battles of History REACTION"),
     ]);
     await db.update(reactions).set({ hidden: true, locked: true }).where(eq(reactions.videoId, "hidden"));
@@ -77,6 +90,9 @@ describe.runIf(hasTestDatabase)("searchReactions against the database", () => {
       upload("miss", "Elliott Smith - Miss Misery | REACTION"),
       upload("hidden", "Hidden Artist - Secret Song | REACTION"),
       upload("odd", "Secret Song livestream"),
+      upload("pac", "2Pac - Picture Me Rollin' | REACTION"),
+      upload("pacific", "Pacific Skyline - Sharks With Lasers | REACTION"),
+      upload("tlc", "TLC - Ain't 2 Proud 2 Beg | REACTION"),
       upload("unsplit", "Thanos vs J Robert Oppenheimer. Epic Rap Battles of History REACTION"),
     ]);
   });
@@ -87,6 +103,12 @@ describe.runIf(hasTestDatabase)("searchReactions against the database", () => {
       expect(verdict.status).toBe("yes");
       if (verdict.status === "yes") expect(verdict.matches.map((m) => m.videoId)).toEqual(["jojo"]);
     }
+  });
+
+  it("ranks spacing variants above fuzzy lookalikes", async () => {
+    const verdict = await searchReactions("2 pac");
+    expect(verdict.status).toBe("yes");
+    if (verdict.status === "yes") expect(verdict.matches.map((m) => m.videoId)).toEqual(["pac"]);
   });
 
   it("offers close matches for typos", async () => {

@@ -47,16 +47,12 @@ export function Verdict({ result }: { result: VerdictResult }) {
             detail={
               result.matches.length === 1
                 ? `on ${formatDate(first.publishedAt)}`
-                : plural(result.matches.length, "matching video", "matching videos")
+                : result.hasMore
+                  ? `${result.matches.length}+ matching videos`
+                  : plural(result.matches.length, "matching video", "matching videos")
             }
           />
           <ReactionGrid reactions={result.matches} />
-          {result.close.length > 0 && (
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Similar reactions</h3>
-              <ReactionGrid reactions={result.close} />
-            </div>
-          )}
         </div>
       );
     }
