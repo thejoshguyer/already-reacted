@@ -8,7 +8,7 @@ Fan-made and unofficial.
 
 - A daily Vercel Cron job calls `/api/sync`, which reads the channel's uploads playlist from the YouTube Data API and upserts every video into Postgres.
 - Video titles in the form `Artist - Title | REACTION` are split into artist and title. Titles mentioning "album" are tagged as album reactions.
-- Videos that don't parse are stored but hidden until fixed with `npm run fix`. Rows you fix are locked so the sync never overwrites them.
+- Videos whose titles can't be split are still searchable by their full title and appear in the catalog without an artist. `npm run fix` tidies them up; fixed rows are locked so the sync never overwrites them.
 
 ## Setup
 
