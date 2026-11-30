@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, not, notInArray, or, sql } from "d
 import { db, reactions, type NewReaction } from "@/db";
 import { decodeEntities, parseTitle } from "./parse-title";
 import { searchFields } from "./normalize";
+import { correctSwappedArtists } from "./swap";
 import type { Upload } from "./youtube";
 
 export type SyncResult = {
@@ -13,7 +14,16 @@ export type SyncResult = {
 
 const BATCH_SIZE = 500;
 
-function toRow(upload: Upload): NewReaction {
+type Row = NewReaction & {
+  artist: string | null;
+  title: string | null;
+  parseOk: boolean;
+  hidden: boolean;
+  artistSort: string;
+  searchText: string;
+};
+
+function toRow(upload: Upload): Row {
   const parsed = parseTitle(upload.title);
   return {
     videoId: upload.videoId,
@@ -41,7 +51,7 @@ const parsedFieldsChanged = and(
   sql.raw(`(${PARSED_COLUMNS.map((c) => `reactions.${c} is distinct from excluded.${c}`).join(" or ")})`),
 );
 
-async function needsManualFix(uploads: Upload[], rows: NewReaction[]) {
+async function needsManualFix(uploads: Upload[], rows: Row[]) {
   const candidates = uploads.filter((_, i) => !rows[i].parseOk && !rows[i].hidden);
   if (candidates.length === 0) return [];
 
@@ -57,7 +67,7 @@ export async function syncReactions(uploads: Upload[]): Promise<SyncResult> {
   const result: SyncResult = { inserted: 0, updated: 0, removed: 0, unparsed: [] };
   if (uploads.length === 0) return result;
 
-  const rows = uploads.map(toRow);
+  const rows = correctSwappedArtists(uploads.map(toRow));
 
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {
     const written = await db

@@ -76,6 +76,15 @@ describe.runIf(hasTestDatabase)("syncReactions", () => {
     expect((await syncReactions([upload("a", "Artist - Song | REACTION")])).updated).toBe(0);
   });
 
+  it("puts artist and title the right way round for reversed titles", async () => {
+    await syncReactions([
+      upload("k1", "Kendrick Lamar - HUMBLE. | REACTION"),
+      upload("k2", "Kendrick Lamar - DNA. | REACTION"),
+      upload("s", "Not Like Us- Kendrick Lamar REACTION"),
+    ]);
+    expect(await row("s")).toMatchObject({ artist: "Kendrick Lamar", title: "Not Like Us", artistSort: "kendrick lamar" });
+  });
+
   it("marks missing videos removed and restores them when they return", async () => {
     await syncReactions([upload("a", "A - One | REACTION"), upload("b", "B - Two | REACTION")]);
 
