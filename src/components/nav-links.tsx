@@ -22,7 +22,7 @@ export function NavLinks() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-150 ${
+                className={`flex h-11 items-center gap-2 rounded-lg px-2.5 text-sm font-medium sm:px-3 transition-colors duration-150 ${
                   active ? "bg-subtle text-fg" : "text-muted-fg hover:bg-subtle hover:text-fg"
                 }`}
               >
