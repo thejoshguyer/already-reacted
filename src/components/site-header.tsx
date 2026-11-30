@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NavLinks } from "./nav-links";
+import { RequestButton } from "./request-link";
 
 export function SiteHeader() {
   return (
@@ -8,7 +9,10 @@ export function SiteHeader() {
         <Link href="/" className="font-heading text-lg font-bold tracking-tight whitespace-nowrap">
           Already Reacted<span className="text-accent-fg">?</span>
         </Link>
-        <NavLinks />
+        <div className="flex items-center gap-2">
+          <NavLinks />
+          <RequestButton className="ml-2 hidden sm:inline-flex">Request a song</RequestButton>
+        </div>
       </div>
     </header>
   );

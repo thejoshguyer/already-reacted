@@ -1,3 +1,5 @@
+import { CHANNEL_URL } from "@/lib/links";
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-border">
@@ -5,7 +7,7 @@ export function SiteFooter() {
         <p>
           Unofficial index of{" "}
           <a
-            href="https://www.youtube.com/@DoubleTakeJC"
+            href={CHANNEL_URL}
             target="_blank"
             rel="noreferrer"
             className="font-medium text-fg underline decoration-border underline-offset-4 transition-colors hover:decoration-accent"

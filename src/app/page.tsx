@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ReactionGrid } from "@/components/reaction-card";
+import { RequestLink } from "@/components/request-link";
 import { SearchPanel } from "@/components/search-panel";
 import { StatsStrip, StatsStripSkeleton } from "@/components/stats-strip";
 import { Verdict } from "@/components/verdict";
@@ -30,6 +31,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <h1 className="text-4xl leading-[1.05] font-bold sm:text-6xl">Has Double Take reacted to it?</h1>
           <p className="text-lg text-muted-fg">
             Check any song or album against every reaction video on the channel before you request it.
+          </p>
+          <p className="text-muted-fg">
+            Don&apos;t see a song you want? <RequestLink>Request a reaction</RequestLink>
           </p>
         </div>
         <Suspense fallback={<SearchPanel initialQuery="" />}>

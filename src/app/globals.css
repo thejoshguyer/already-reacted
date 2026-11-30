@@ -11,6 +11,8 @@
   --accent-fg: #be185d;
   --yes: #15803d;
   --close: #b45309;
+  --cta: #be185d;
+  --cta-fg: #ffffff;
   color-scheme: light;
 }
 
@@ -26,6 +28,8 @@
     --accent-fg: #f472b6;
     --yes: #4ade80;
     --close: #fbbf24;
+    --cta: #f472b6;
+    --cta-fg: #09090b;
     color-scheme: dark;
   }
 }
@@ -41,6 +45,8 @@
   --color-accent-fg: var(--accent-fg);
   --color-yes: var(--yes);
   --color-close: var(--close);
+  --color-cta: var(--cta);
+  --color-cta-fg: var(--cta-fg);
   --font-heading: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
 }
