@@ -5,6 +5,15 @@ import type { CatalogParams } from "@/lib/catalog";
 import { catalogHref } from "@/lib/catalog-url";
 import { formatDate, videoUrl } from "@/lib/format";
 
+function Artist({ name }: { name: string | null }) {
+  return name ?? (
+    <>
+      <span aria-hidden>—</span>
+      <span className="sr-only">Unknown artist</span>
+    </>
+  );
+}
+
 function KindBadge({ kind }: { kind: Reaction["kind"] }) {
   return kind === "album" ? (
     <span className="rounded-md bg-subtle px-2 py-0.5 text-xs font-semibold">Album</span>
@@ -70,7 +79,9 @@ export function CatalogTable({ rows, params }: { rows: Reaction[]; params: Catal
         <tbody className="divide-y divide-border">
           {rows.map((row) => (
             <tr key={row.videoId} className="transition-colors duration-150 hover:bg-subtle/60">
-              <td className="px-4 py-3 text-muted-fg">{row.artist}</td>
+              <td className="px-4 py-3 text-muted-fg">
+                <Artist name={row.artist} />
+              </td>
               <td className="px-4 py-3">
                 <a
                   href={videoUrl(row.videoId)}
@@ -108,7 +119,7 @@ export function CatalogTable({ rows, params }: { rows: Reaction[]; params: Catal
               className="flex items-start justify-between gap-4 py-4"
             >
               <div className="min-w-0">
-                <p className="text-sm text-muted-fg">{row.artist}</p>
+                {row.artist && <p className="text-sm text-muted-fg">{row.artist}</p>}
                 <p className="font-medium">{row.title}</p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1 text-sm text-muted-fg tabular-nums">

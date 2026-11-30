@@ -15,7 +15,10 @@ async function main() {
 
   console.log(`Fetched ${uploads.length} uploads: ${inserted} new, ${updated} updated, ${removed} removed.`);
   if (unparsed.length > 0) {
-    console.log(`\n${unparsed.length} titles need a manual fix (npm run fix -- <videoId> --artist "…" --title "…"):`);
+    console.log(
+      `\n${unparsed.length} titles couldn't be split into artist and title. They're searchable by full title;` +
+        ` to tidy one up: npm run fix -- <videoId> --artist "…" --title "…"`,
+    );
     console.table(unparsed.map(({ videoId, title }) => ({ videoId, title })));
   }
 

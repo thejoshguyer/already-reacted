@@ -29,7 +29,7 @@ export function ReactionCard({ reaction }: { reaction: CardReaction }) {
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
-        <p className="text-sm text-muted-fg">{artist}</p>
+        {artist && <p className="text-sm text-muted-fg">{artist}</p>}
         <p className="font-heading leading-snug font-semibold">{title}</p>
         <p className="mt-auto pt-2 text-sm text-muted-fg tabular-nums">
           <time dateTime={publishedAt.toISOString()}>{formatDate(publishedAt)}</time>

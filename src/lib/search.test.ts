@@ -69,6 +69,7 @@ describe.runIf(hasTestDatabase)("searchReactions against the database", () => {
       upload("hidden", "Hidden Artist - Secret Song | REACTION"),
       upload("removed", "Gone Artist - Gone Song | REACTION"),
       upload("odd", "Secret Song livestream"),
+      upload("unsplit", "Thanos vs J Robert Oppenheimer. Epic Rap Battles of History REACTION"),
     ]);
     await db.update(reactions).set({ hidden: true, locked: true }).where(eq(reactions.videoId, "hidden"));
     await syncReactions([
@@ -76,6 +77,7 @@ describe.runIf(hasTestDatabase)("searchReactions against the database", () => {
       upload("miss", "Elliott Smith - Miss Misery | REACTION"),
       upload("hidden", "Hidden Artist - Secret Song | REACTION"),
       upload("odd", "Secret Song livestream"),
+      upload("unsplit", "Thanos vs J Robert Oppenheimer. Epic Rap Battles of History REACTION"),
     ]);
   });
 
@@ -104,7 +106,13 @@ describe.runIf(hasTestDatabase)("searchReactions against the database", () => {
     if (verdict.status === "no") expect(verdict.sameArtist.map((r) => r.videoId)).toEqual(["miss"]);
   });
 
-  it("never returns hidden, removed or unparsed rows", async () => {
+  it("finds reactions whose title could not be split", async () => {
+    const verdict = await searchReactions("epic rap battles oppenheimer");
+    expect(verdict.status).toBe("yes");
+    if (verdict.status === "yes") expect(verdict.matches.map((m) => m.videoId)).toEqual(["unsplit"]);
+  });
+
+  it("never returns hidden, removed or non-reaction rows", async () => {
     for (const q of ["secret song", "gone song", "livestream"]) {
       expect(await searchReactions(q)).toEqual({ status: "no", sameArtist: [] });
     }

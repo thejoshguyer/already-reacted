@@ -43,6 +43,7 @@ describe.runIf(hasTestDatabase)("catalog queries", () => {
     uploads.push(
       { videoId: "album", title: "Tool - Lateralus FULL ALBUM REACTION", publishedAt: day(200), thumbnailUrl: "" },
       { videoId: "hidden", title: "Hidden - Song | REACTION", publishedAt: day(201), thumbnailUrl: "" },
+      { videoId: "unsplit", title: "OUR FIRST Juice WRLD REACTION", publishedAt: day(-1), thumbnailUrl: "" },
     );
     await syncReactions(uploads);
     await db.update(reactions).set({ hidden: true }).where(eq(reactions.videoId, "hidden"));
@@ -50,7 +51,7 @@ describe.runIf(hasTestDatabase)("catalog queries", () => {
 
   it("pages newest first by default", async () => {
     const page = await getCatalog(parseCatalogParams({}));
-    expect(page.total).toBe(121);
+    expect(page.total).toBe(122);
     expect(page.pageCount).toBe(3);
     expect(page.rows).toHaveLength(50);
     expect(page.rows[0].videoId).toBe("album");
@@ -62,9 +63,14 @@ describe.runIf(hasTestDatabase)("catalog queries", () => {
     expect(rows[0].publishedAt > rows[1].publishedAt).toBe(true);
   });
 
+  it("puts reactions without an artist last in artist order", async () => {
+    const { rows } = await getCatalog({ sort: "artist", kind: "all", q: "", page: 3 });
+    expect(rows.at(-1)?.videoId).toBe("unsplit");
+  });
+
   it("sorts oldest first", async () => {
     const { rows } = await getCatalog({ sort: "oldest", kind: "all", q: "", page: 1 });
-    expect(rows[0].videoId).toBe("v0");
+    expect(rows[0].videoId).toBe("unsplit");
   });
 
   it("filters by kind and text", async () => {
@@ -82,7 +88,7 @@ describe.runIf(hasTestDatabase)("catalog queries", () => {
 
   it("counts visible reactions and artists", async () => {
     const stats = await getStats();
-    expect(stats).toMatchObject({ reactions: 121, artists: 4 });
+    expect(stats).toMatchObject({ reactions: 122, artists: 4 });
     expect(stats.latest?.videoId).toBe("album");
   });
 

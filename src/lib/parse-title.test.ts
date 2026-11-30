@@ -95,10 +95,17 @@ describe("parseTitle", () => {
   });
 
   it("flags non-reaction uploads", () => {
-    expect(parseTitle("Q&A livestream")).toMatchObject({ isReaction: false, parseOk: false, artist: null });
+    expect(parseTitle("Q&A livestream")).toMatchObject({ isReaction: false, parseOk: false, artist: null, title: null });
   });
 
-  it("flags reactions without an artist and title", () => {
-    expect(parseTitle("Reacting to your comments | REACTION")).toMatchObject({ isReaction: true, parseOk: false });
+  it("keeps the cleaned full title for reactions it cannot split", () => {
+    expect(parseTitle("OUR FIRST Juice WRLD REACTION")).toEqual({
+      artist: null,
+      title: "OUR FIRST Juice WRLD",
+      kind: "song",
+      isReaction: true,
+      parseOk: false,
+    });
+    expect(parseTitle("HARRY MACK DAY!! Omegle Bars 42 REACTION").title).toBe("Omegle Bars 42");
   });
 });

@@ -36,7 +36,7 @@ export function parseCatalogParams(sp: SearchParams): CatalogParams {
 }
 
 const ORDER: Record<CatalogParams["sort"], SQL[]> = {
-  artist: [asc(reactions.artistSort), desc(reactions.publishedAt)],
+  artist: [asc(sql`${reactions.artistSort} = ''`), asc(reactions.artistSort), desc(reactions.publishedAt)],
   newest: [desc(reactions.publishedAt)],
   oldest: [asc(reactions.publishedAt)],
 };
@@ -70,7 +70,7 @@ export async function getLatest(limit: number): Promise<Reaction[]> {
 export async function getStats() {
   const [[totals], [latest]] = await Promise.all([
     db
-      .select({ reactions: count(), artists: countDistinct(reactions.artistSort) })
+      .select({ reactions: count(), artists: countDistinct(sql`nullif(${reactions.artistSort}, '')`) })
       .from(reactions)
       .where(visible),
     getLatest(1),

@@ -102,9 +102,11 @@ export function parseTitle(raw: string): ParsedTitle {
     .replace(HYPE_PREFIX, "")
     .trim();
 
-  const split = isReaction ? splitTitle(stripped) : null;
+  if (!isReaction) return { artist: null, title: null, kind, isReaction, parseOk: false };
+
+  const split = splitTitle(stripped);
   if (!split?.artist || !split.title) {
-    return { artist: null, title: null, kind, isReaction, parseOk: false };
+    return { artist: null, title: clean(stripped) || null, kind, isReaction, parseOk: false };
   }
 
   return { ...split, kind, isReaction, parseOk: true };
