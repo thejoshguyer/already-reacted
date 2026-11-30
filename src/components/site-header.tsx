@@ -11,7 +11,9 @@ export function SiteHeader() {
         </Link>
         <div className="flex items-center gap-2">
           <NavLinks />
-          <RequestButton className="ml-2 hidden sm:inline-flex">Request a song</RequestButton>
+          <div className="ml-2 hidden sm:block">
+            <RequestButton>Request a song</RequestButton>
+          </div>
         </div>
       </div>
     </header>
