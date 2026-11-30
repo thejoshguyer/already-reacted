@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, not, notInArray, or, sql } from "d
 import { db, reactions, type NewReaction } from "@/db";
 import { decodeEntities, parseTitle } from "./parse-title";
 import { searchFields } from "./normalize";
-import { correctSwappedArtists } from "./swap";
+import { repairArtists } from "./artist-repair";
 import type { Upload } from "./youtube";
 
 export type SyncResult = {
@@ -67,7 +67,7 @@ export async function syncReactions(uploads: Upload[]): Promise<SyncResult> {
   const result: SyncResult = { inserted: 0, updated: 0, removed: 0, unparsed: [] };
   if (uploads.length === 0) return result;
 
-  const rows = correctSwappedArtists(uploads.map(toRow));
+  const rows = repairArtists(uploads.map(toRow));
 
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {
     const written = await db
