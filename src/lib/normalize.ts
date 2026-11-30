@@ -16,3 +16,10 @@ const COLLABORATOR = /\s+(?:feat\.?|ft\.|featuring|&|x|and|with)\s+/i;
 export function primaryArtist(artist: string): string {
   return artist.split(COLLABORATOR)[0].trim();
 }
+
+export function searchFields(artist: string | null, title: string | null) {
+  return {
+    searchText: normalize([artist, title].filter(Boolean).join(" ")),
+    artistSort: artist ? normalize(primaryArtist(artist)) : "",
+  };
+}
