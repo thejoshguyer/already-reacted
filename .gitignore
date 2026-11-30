@@ -42,3 +42,5 @@ next-env.d.ts
 .superpowers/
 .remember/
 !.env.example
+.vitest/
+.claude/settings.local.json

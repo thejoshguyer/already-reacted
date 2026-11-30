@@ -17,7 +17,10 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(productionHost ? `https://${productionHost}` : "http://localhost:3000"),
   title: { default: "Already Reacted?", template: "%s · Already Reacted?" },
   description: "Search every Double Take Reacts reaction video.",
 };
