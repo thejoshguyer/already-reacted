@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { CatalogParams } from "@/lib/catalog";
 import { catalogHref } from "@/lib/catalog-url";
 
+const DEBOUNCE_MS = 250;
+
 const KIND_OPTIONS = [
   { value: "all", label: "All" },
   { value: "song", label: "Songs" },
@@ -22,8 +24,14 @@ const SORT_OPTIONS = [
 export function CatalogControls({ params }: { params: CatalogParams }) {
   const router = useRouter();
   const [filter, setFilter] = useState(params.q);
+  const [syncedQuery, setSyncedQuery] = useState(params.q);
   const [isPending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  if (params.q !== syncedQuery) {
+    setSyncedQuery(params.q);
+    if (params.q !== filter.trim()) setFilter(params.q);
+  }
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -34,7 +42,7 @@ export function CatalogControls({ params }: { params: CatalogParams }) {
   function handleFilter(value: string) {
     setFilter(value);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => go({ q: value.trim() }), 250);
+    timer.current = setTimeout(() => go({ q: value.trim() }), DEBOUNCE_MS);
   }
 
   return (
@@ -62,7 +70,7 @@ export function CatalogControls({ params }: { params: CatalogParams }) {
             <SpinnerGapIcon
               size={18}
               className="absolute top-1/2 right-3.5 -translate-y-1/2 animate-spin text-muted-fg"
-              aria-label="Loading"
+              aria-hidden
             />
           )}
         </div>

@@ -15,6 +15,11 @@ describe("parseCatalogParams", () => {
     });
   });
 
+  it("rejects page numbers too large to query", () => {
+    expect(parseCatalogParams({ page: "1e18" }).page).toBe(1);
+    expect(parseCatalogParams({ page: "1e20" }).page).toBe(1);
+  });
+
   it("floors fractional pages and reads the first array value", () => {
     expect(parseCatalogParams({ page: "2.7", sort: ["artist", "oldest"], q: [" Tool "] })).toEqual({
       sort: "artist",

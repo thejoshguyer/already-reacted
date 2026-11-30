@@ -41,6 +41,8 @@ npm run fix -- <videoId> --hide
 npm run fix -- <videoId> --show
 ```
 
+Pages are cached for up to an hour and refreshed on every sync. To see a fix on the live site right away, trigger a sync (below).
+
 ## Deploying
 
 Push to GitHub and import the repo in Vercel. Add the three environment variables, run `npm run db:migrate` against the production database once, and deploy. The cron schedule lives in `vercel.json` (daily at 09:00 UTC). To populate the site right away, run `npm run sync` locally against the production `DATABASE_URL`, or call the endpoint:

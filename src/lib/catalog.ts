@@ -6,6 +6,7 @@ import { visible } from "./visible";
 export const SORTS = ["artist", "newest", "oldest"] as const;
 export const KINDS = ["all", "song", "album"] as const;
 export const PAGE_SIZE = 50;
+const MAX_PAGE = 10_000;
 
 export type CatalogParams = {
   sort: (typeof SORTS)[number];
@@ -30,7 +31,7 @@ export function parseCatalogParams(sp: SearchParams): CatalogParams {
     sort: oneOf(SORTS, first(sp.sort), "newest"),
     kind: oneOf(KINDS, first(sp.kind), "all"),
     q: first(sp.q).trim(),
-    page: Number.isFinite(page) && page > 0 ? page : 1,
+    page: page > 0 && page <= MAX_PAGE ? page : 1,
   };
 }
 

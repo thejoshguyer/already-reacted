@@ -1,4 +1,4 @@
-import { and, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, not, notInArray, or, sql } from "drizzle-orm";
 import { db, reactions, type NewReaction } from "@/db";
 import { decodeEntities, parseTitle } from "./parse-title";
 import { searchFields } from "./normalize";
@@ -30,8 +30,27 @@ function toRow(upload: Upload): NewReaction {
   };
 }
 
+const PARSED_COLUMNS = ["artist", "title", "kind", "parse_ok", "hidden", "search_text", "artist_sort"];
+
 function unlessLocked(column: string) {
   return sql.raw(`case when reactions.locked then reactions.${column} else excluded.${column} end`);
+}
+
+const parsedFieldsChanged = and(
+  not(reactions.locked),
+  sql.raw(`(${PARSED_COLUMNS.map((c) => `reactions.${c} is distinct from excluded.${c}`).join(" or ")})`),
+);
+
+async function needsManualFix(uploads: Upload[], rows: NewReaction[]) {
+  const candidates = uploads.filter((_, i) => !rows[i].parseOk && !rows[i].hidden);
+  if (candidates.length === 0) return [];
+
+  const locked = await db
+    .select({ videoId: reactions.videoId })
+    .from(reactions)
+    .where(and(eq(reactions.locked, true), inArray(reactions.videoId, candidates.map((u) => u.videoId))));
+  const fixed = new Set(locked.map((r) => r.videoId));
+  return candidates.filter((u) => !fixed.has(u.videoId));
 }
 
 export async function syncReactions(uploads: Upload[]): Promise<SyncResult> {
@@ -39,7 +58,6 @@ export async function syncReactions(uploads: Upload[]): Promise<SyncResult> {
   if (uploads.length === 0) return result;
 
   const rows = uploads.map(toRow);
-  result.unparsed = uploads.filter((_, i) => !rows[i].parseOk);
 
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {
     const written = await db
@@ -66,6 +84,7 @@ export async function syncReactions(uploads: Upload[]): Promise<SyncResult> {
           sql`reactions.published_at is distinct from excluded.published_at`,
           sql`reactions.thumbnail_url is distinct from excluded.thumbnail_url`,
           isNotNull(reactions.removedAt),
+          parsedFieldsChanged,
         ),
       })
       .returning({ inserted: sql<boolean>`xmax = 0` });
@@ -83,6 +102,7 @@ export async function syncReactions(uploads: Upload[]): Promise<SyncResult> {
     .where(and(isNull(reactions.removedAt), notInArray(reactions.videoId, ids)))
     .returning({ videoId: reactions.videoId });
   result.removed = removed.length;
+  result.unparsed = await needsManualFix(uploads, rows);
 
   return result;
 }

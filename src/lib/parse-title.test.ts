@@ -16,6 +16,10 @@ describe("parseTitle", () => {
     expect(parseTitle("Jojo Mayer &amp; Nerve - Jabon | REACTION").artist).toBe("Jojo Mayer & Nerve");
   });
 
+  it("leaves out-of-range numeric entities untouched", () => {
+    expect(parseTitle("A - B &#99999999; | REACTION").title).toBe("B &#99999999;");
+  });
+
   it("keeps commas inside titles", () => {
     expect(parseTitle("Oh, the Irony - Not My Chair, Not My Problem | REACTION").title).toBe(
       "Not My Chair, Not My Problem",

@@ -70,7 +70,7 @@ describe.runIf(hasTestDatabase)("searchReactions against the database", () => {
       upload("removed", "Gone Artist - Gone Song | REACTION"),
       upload("odd", "Secret Song livestream"),
     ]);
-    await db.update(reactions).set({ hidden: true }).where(eq(reactions.videoId, "hidden"));
+    await db.update(reactions).set({ hidden: true, locked: true }).where(eq(reactions.videoId, "hidden"));
     await syncReactions([
       upload("jojo", "Jojo Mayer &amp; Nerve - Jabon | REACTION"),
       upload("miss", "Elliott Smith - Miss Misery | REACTION"),

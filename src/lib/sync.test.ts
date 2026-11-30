@@ -61,6 +61,21 @@ describe.runIf(hasTestDatabase)("syncReactions", () => {
     });
   });
 
+  it("re-parses unlocked rows when the parser output changes", async () => {
+    await syncReactions([upload("a", "Artist - Song | REACTION")]);
+    await db.update(reactions).set({ title: "Stale", searchText: "stale" }).where(eq(reactions.videoId, "a"));
+
+    const result = await syncReactions([upload("a", "Artist - Song | REACTION")]);
+
+    expect(result.updated).toBe(1);
+    expect(await row("a")).toMatchObject({ title: "Song", searchText: "artist song" });
+  });
+
+  it("leaves unchanged rows alone", async () => {
+    await syncReactions([upload("a", "Artist - Song | REACTION")]);
+    expect((await syncReactions([upload("a", "Artist - Song | REACTION")])).updated).toBe(0);
+  });
+
   it("marks missing videos removed and restores them when they return", async () => {
     await syncReactions([upload("a", "A - One | REACTION"), upload("b", "B - Two | REACTION")]);
 
@@ -79,11 +94,26 @@ describe.runIf(hasTestDatabase)("syncReactions", () => {
     expect((await row("a")).removedAt).toBeNull();
   });
 
-  it("stores and reports unparsed uploads", async () => {
-    const odd = upload("c", "Livestream Q&A");
+  it("stores and reports unparsed reactions", async () => {
+    const odd = upload("c", "Reacting to your comments | REACTION");
     const result = await syncReactions([odd]);
 
     expect(result.unparsed).toEqual([odd]);
     expect(await row("c")).toMatchObject({ parseOk: false, artist: null });
+  });
+
+  it("stores non-reaction uploads hidden without reporting them", async () => {
+    const result = await syncReactions([upload("q", "Livestream Q&A")]);
+
+    expect(result.unparsed).toEqual([]);
+    expect(await row("q")).toMatchObject({ hidden: true, parseOk: false });
+  });
+
+  it("does not report rows that were fixed by hand", async () => {
+    const odd = upload("c", "Reacting to your comments | REACTION");
+    await syncReactions([odd]);
+    await db.update(reactions).set({ locked: true, hidden: true }).where(eq(reactions.videoId, "c"));
+
+    expect((await syncReactions([odd])).unparsed).toEqual([]);
   });
 });

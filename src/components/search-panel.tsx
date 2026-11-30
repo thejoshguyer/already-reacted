@@ -10,9 +10,15 @@ const DEBOUNCE_MS = 250;
 export function SearchPanel({ initialQuery, children }: { initialQuery: string; children?: ReactNode }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
+  const [syncedQuery, setSyncedQuery] = useState(initialQuery);
   const [isPending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  if (initialQuery !== syncedQuery) {
+    setSyncedQuery(initialQuery);
+    if (initialQuery !== query.trim()) setQuery(initialQuery);
+  }
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
