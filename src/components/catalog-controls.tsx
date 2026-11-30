@@ -25,12 +25,16 @@ export function CatalogControls({ params }: { params: CatalogParams }) {
   const router = useRouter();
   const [filter, setFilter] = useState(params.q);
   const [syncedQuery, setSyncedQuery] = useState(params.q);
+  const [sentQuery, setSentQuery] = useState(params.q);
   const [isPending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   if (params.q !== syncedQuery) {
     setSyncedQuery(params.q);
-    if (params.q !== filter.trim()) setFilter(params.q);
+    if (params.q !== sentQuery) {
+      setFilter(params.q);
+      setSentQuery(params.q);
+    }
   }
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -42,7 +46,11 @@ export function CatalogControls({ params }: { params: CatalogParams }) {
   function handleFilter(value: string) {
     setFilter(value);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => go({ q: value.trim() }), DEBOUNCE_MS);
+    timer.current = setTimeout(() => {
+      const q = value.trim();
+      setSentQuery(q);
+      go({ q });
+    }, DEBOUNCE_MS);
   }
 
   return (

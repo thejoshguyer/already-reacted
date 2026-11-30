@@ -11,13 +11,17 @@ export function SearchPanel({ initialQuery, children }: { initialQuery: string; 
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [syncedQuery, setSyncedQuery] = useState(initialQuery);
+  const [sentQuery, setSentQuery] = useState(initialQuery);
   const [isPending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
 
   if (initialQuery !== syncedQuery) {
     setSyncedQuery(initialQuery);
-    if (initialQuery !== query.trim()) setQuery(initialQuery);
+    if (initialQuery !== sentQuery) {
+      setQuery(initialQuery);
+      setSentQuery(initialQuery);
+    }
   }
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -25,6 +29,7 @@ export function SearchPanel({ initialQuery, children }: { initialQuery: string; 
   function navigate(value: string) {
     clearTimeout(timer.current);
     const q = value.trim();
+    setSentQuery(q);
     startTransition(() => {
       router.replace(q ? `/?q=${encodeURIComponent(q)}` : "/", { scroll: false });
     });
