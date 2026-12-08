@@ -27,9 +27,9 @@ describe("GET /api/sync", () => {
     expect((await GET(request("wrong"))).status).toBe(401);
   });
 
-  it("refreshes cached pages even when nothing changed, so manual fixes show up", async () => {
+  it("expires cached pages so the next visitor sees the new data, even when nothing changed", async () => {
     const res = await GET(request("secret"));
     expect(res.status).toBe(200);
-    expect(revalidateTag).toHaveBeenCalledWith("reactions", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("reactions", { expire: 0 });
   });
 });

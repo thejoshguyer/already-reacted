@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
   const uploads = await fetchAllUploads(apiKey);
   const { inserted, updated, removed, unparsed } = await syncReactions(uploads);
-  revalidateTag(REACTIONS_TAG, "max");
+  revalidateTag(REACTIONS_TAG, { expire: 0 });
 
   return Response.json({
     uploads: uploads.length,
